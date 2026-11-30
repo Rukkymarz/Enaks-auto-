@@ -1,0 +1,100 @@
+# Express / Enaks / career automation hub
+# n8n (public, HTTPS via Caddy) + FreeLLMAPI (private network only, never public)
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.48.6}
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${N8N_HOST}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://${N8N_HOST}/
+      - N8N_PROXY_HOPS=1
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_SECURE_COOKIE=true
+      # same hardening as the PC setup (setup/n8n-env.ps1)
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=true
+      - NODES_EXCLUDE=["n8n-nodes-base.executeCommand","n8n-nodes-base.ssh","n8n-nodes-base.readWriteFile","n8n-nodes-base.localFileTrigger"]
+      - GENERIC_TIMEZONE=America/New_York
+      - TZ=America/New_York
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=336
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ../workflows:/import:ro   # the audited workflows in this repo
+    networks: [web, private]
+
+  freellmapi:
+    image: ghcr.io/tashfeenahmed/freellmapi:${FREELLMAPI_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - ENCRYPTION_KEY=${FREELLMAPI_ENCRYPTION_KEY}
+    volumes:
+      - freellmapi_data:/app/server/data
+    # Dashboard only on the server's own localhost. Reach it from your PC with:
+    #   ssh -L 3001:127.0.0.1:3001 ubuntu@<server-ip>   then open http://localhost:3001
+    ports:
+      - "127.0.0.1:3001:3001"
+    networks: [private]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [chat]   # optional: sudo docker compose --profile chat up -d
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    networks: [private]
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    profiles: [chat]
+    restart: unless-stopped
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OPENAI_API_BASE_URL=http://freellmapi:3001/v1
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY}
+      - WEBUI_URL=https://${CHAT_HOST}
+      - ENABLE_SIGNUP=true
+      - DEFAULT_USER_ROLE=pending
+    volumes:
+      - openwebui_data:/app/backend/data
+    depends_on: [ollama, freellmapi]
+    networks: [web, private]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - N8N_HOST=${N8N_HOST}
+      - CHAT_HOST=${CHAT_HOST}
+      - SOCIAL_HOST=${SOCIAL_HOST}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [n8n]
+    networks: [web]
+
+networks:
+  web:
+  private:
+    internal: false
+
+volumes:
+  ollama_data:
+  openwebui_data:
+  n8n_data:
+  freellmapi_data:
+  caddy_data:
+  caddy_config:
