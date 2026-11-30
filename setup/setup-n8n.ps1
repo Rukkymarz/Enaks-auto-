@@ -31,9 +31,32 @@ foreach($c in 'py','python'){ if(Get-Command $c -EA SilentlyContinue){ try { if(
 if($py){ & $py -I "$Repo\tools\n8n_audit.py" "$Repo\workflows"; if($LASTEXITCODE -ne 0){ throw "Audit blocked a workflow - not importing." } }
 else { Write-Host "python not found - relying on the GitHub Actions audit result" -ForegroundColor Yellow }
 
+# 4b. Pin credentials by ID from a LOCAL map (never committed). The repo only names credentials;
+#     with two credentials of one type (e.g. two SMTP logins) n8n can otherwise attach the wrong one.
+#     Map file: Documents\n8n-credential-ids.json  e.g. {"Social email (SMTP)": "<credential id>"}
+$Src = "$Repo\workflows"
+$Map = "$HOME\Documents\n8n-credential-ids.json"
+if(Test-Path $Map){
+  $ids = Get-Content $Map -Raw -Encoding UTF8 | ConvertFrom-Json
+  $Tmp = Join-Path $env:TEMP "enaks-n8n-import"
+  if(Test-Path $Tmp){ Remove-Item $Tmp -Recurse -Force }
+  New-Item -ItemType Directory -Path $Tmp | Out-Null
+  $utf8 = New-Object System.Text.UTF8Encoding($false)   # no BOM: n8n can't parse a BOM
+  foreach($f in Get-ChildItem "$Src\*.json"){
+    $t = [IO.File]::ReadAllText($f.FullName, $utf8)
+    foreach($p in $ids.PSObject.Properties){
+      $rx = '\{\s*"name":\s*"' + [regex]::Escape($p.Name) + '"\s*\}'
+      $t = [regex]::Replace($t, $rx, ('{ "id": "' + $p.Value + '", "name": "' + $p.Name + '" }'))
+    }
+    [IO.File]::WriteAllText((Join-Path $Tmp $f.Name), $t, $utf8)
+  }
+  $Src = $Tmp
+  Write-Host "credential IDs pinned from $Map"
+}
+
 # 5. Hardened environment, then import (workflows arrive switched OFF)
 . "$Repo\setup\n8n-env.ps1"
-Run n8n @('import:workflow','--separate',"--input=$Repo\workflows")
+Run n8n @('import:workflow','--separate',"--input=$Src")
 Write-Host "`nImported. Start n8n with:  powershell -ExecutionPolicy Bypass -File `"$Repo\setup\start-n8n.ps1`"" -ForegroundColor Green
 Write-Host "Then open http://localhost:5678 , create your owner account, add credentials, and test each workflow manually before activating."
 Stop-Transcript | Out-Null
