@@ -1,0 +1,11 @@
+{$N8N_HOST} {
+	reverse_proxy n8n:5678
+}
+
+{$CHAT_HOST} {
+	reverse_proxy open-webui:8080
+}
+
+{$SOCIAL_HOST} {
+	reverse_proxy host.docker.internal:4007
+}
