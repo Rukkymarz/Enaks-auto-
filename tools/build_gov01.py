@@ -36,9 +36,9 @@ PROFILES = {
 }
 SEARCHES = (
   [{"business": "ENAKS", "source": "grants", "q": q} for q in
-   ["non-emergency medical transportation", "senior transportation", "rural transportation small business", "workforce development transportation"]] +
+   ["transportation", "mobility", "medical transportation", "workforce"]] +
   [{"business": "ECC", "source": "grants", "q": q} for q in
-   ["janitorial workforce training", "small business workforce development", "women-owned small business"]] +
+   ["workforce training", "small business", "women-owned"]] +
   [{"business": "ENAKS", "source": "sam", "q": c} for c in ["485991", "492210", "485320", "488410", "811111", "484110", "485999"]] +
   [{"business": "ECC", "source": "sam", "q": c} for c in ["561720", "561790"]]
 )
@@ -59,7 +59,7 @@ node("Grant or contract?", "n8n-nodes-base.if", 2.2, [60, 180], {"conditions": {
  "conditions": [{"id": nid(), "leftValue": "={{ $json.source }}", "rightValue": "grants", "operator": {"type": "string", "operation": "equals"}}]}, "options": {}})
 link("Search list", "Grant or contract?")
 node("Grants.gov search", "n8n-nodes-base.httpRequest", 4.2, [300, 60], {"method": "POST", "url": "https://api.grants.gov/v1/api/search2",
- "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ keyword: $json.q, oppStatuses: 'forecasted|posted', rows: 25 }) }}", "options": {}},
+ "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ keyword: $json.q, oppStatuses: 'forecasted|posted', eligibilities: '23|99', rows: 25 }) }}", "options": {}},
  extra={"onError": "continueRegularOutput"})
 node("SAM.gov search", "n8n-nodes-base.httpRequest", 4.2, [300, 300], {"url": "=https://api.sam.gov/opportunities/v2/search", "authentication": "genericCredentialType", "genericAuthType": "httpQueryAuth",
  "sendQuery": True, "queryParameters": {"parameters": [{"name": "ncode", "value": "={{ $json.q }}"},
@@ -86,7 +86,8 @@ node("New only", "n8n-nodes-base.code", 2, [960, 180], {"jsCode":
  "for (const it of $input.all()) for (const r of (it.json.rows || [])) {\n"
  "  if (!r.key || mem.seen[r.key]) continue; mem.seen[r.key] = now; out.push({ json: r });\n}\n"
  "for (const k of Object.keys(mem.seen)) if (now - mem.seen[k] > 120 * 864e5) delete mem.seen[k];\n"
- "return out.slice(0, 40);"})
+ "// fair share: up to 20 per business per night\n"
+ "const per = {}; return out.filter(o => (per[o.json.business] = (per[o.json.business] || 0) + 1) <= 20);"})
 link("All results", "New only")
 node("Score fit", "@n8n/n8n-nodes-langchain.informationExtractor", 1.2, [1180, 180], {
  "text": "={{ 'Business: ' + $json.profile + '\\n\\nOpportunity (' + $json.kind + '): ' + $json.title + '\\nBuyer/funder: ' + $json.buyer + '\\nRef: ' + $json.ref + '\\nDeadline: ' + $json.deadline + '\\nPlace: ' + $json.place + '\\nSet-aside: ' + $json.setaside }}",
