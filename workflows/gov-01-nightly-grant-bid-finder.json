@@ -2,7 +2,7 @@
  "name": "GOV-01 Nightly grant & bid finder (review first)",
  "nodes": [
   {
-   "id": "89c73625-776b-485c-afb3-107051c45303",
+   "id": "09af6ecd-a881-40c9-86d3-38730832120c",
    "name": "README",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
@@ -17,7 +17,7 @@
    }
   },
   {
-   "id": "61968f6a-184b-4693-9e4e-6e96a9dfca88",
+   "id": "d2dfbbe5-0319-4a7c-b3c8-c723c3993f36",
    "name": "Nightly 2:17am",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -37,7 +37,7 @@
    }
   },
   {
-   "id": "bcc98139-4f32-477f-838c-b6f5a3d52719",
+   "id": "337eabdd-594b-4513-877a-cba6ca1df2a1",
    "name": "Run now",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -48,7 +48,7 @@
    "parameters": {}
   },
   {
-   "id": "e1a8a847-db83-409d-8931-103225d3e7f3",
+   "id": "2a5766c6-24e9-48f2-b6b5-896d7d9fb125",
    "name": "Search list",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -57,11 +57,11 @@
     180
    ],
    "parameters": {
-    "jsCode": "const profiles = {\"ENAKS\": \"Enaks Auto and Transportation, a for-profit small business in North Metro Atlanta, Georgia (Gwinnett, Fulton, DeKalb). Services: non-emergency medical transportation, medical courier and local delivery (prescriptions, lab specimens, supplies), airport/corporate/group transportation, towing and roadside, mobile mechanics and fleet maintenance, local hauling. NAICS 485991, 492210, 485320, 488410, 811111, 484110, 485999. No certifications, contract awards or past performance on record yet. Grant interests: community and senior mobility, healthcare access, fleet uptime, local jobs.\", \"ECC\": \"Express Cleaning Consult, a for-profit small business based in Georgia that books vetted partner cleaners. Services: commercial janitorial, recurring facility, office and warehouse cleaning, post-construction cleanup, deep cleaning, disinfection, move-in/out and turnover cleaning. NAICS 561720 (primary). Priority markets: Georgia, Michigan, New York, Philadelphia, Chicago. No certifications, contract awards or past performance on record yet. Grant interests: workforce training, local hiring, job creation, small business growth.\"};\nconst searches = [{\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"non-emergency medical transportation\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"senior transportation\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"rural transportation small business\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"workforce development transportation\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"janitorial workforce training\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"small business workforce development\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"women-owned small business\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485991\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"492210\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485320\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"488410\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"811111\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"484110\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485999\"}, {\"business\": \"ECC\", \"source\": \"sam\", \"q\": \"561720\"}, {\"business\": \"ECC\", \"source\": \"sam\", \"q\": \"561790\"}];\nreturn searches.map(s => ({ json: { ...s, profile: profiles[s.business] } }));"
+    "jsCode": "const profiles = {\"ENAKS\": \"Enaks Auto and Transportation, a for-profit small business in North Metro Atlanta, Georgia (Gwinnett, Fulton, DeKalb). Services: non-emergency medical transportation, medical courier and local delivery (prescriptions, lab specimens, supplies), airport/corporate/group transportation, towing and roadside, mobile mechanics and fleet maintenance, local hauling. NAICS 485991, 492210, 485320, 488410, 811111, 484110, 485999. No certifications, contract awards or past performance on record yet. Grant interests: community and senior mobility, healthcare access, fleet uptime, local jobs.\", \"ECC\": \"Express Cleaning Consult, a for-profit small business based in Georgia that books vetted partner cleaners. Services: commercial janitorial, recurring facility, office and warehouse cleaning, post-construction cleanup, deep cleaning, disinfection, move-in/out and turnover cleaning. NAICS 561720 (primary). Priority markets: Georgia, Michigan, New York, Philadelphia, Chicago. No certifications, contract awards or past performance on record yet. Grant interests: workforce training, local hiring, job creation, small business growth.\"};\nconst searches = [{\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"transportation\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"mobility\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"medical transportation\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"workforce\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"workforce training\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"small business\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"women-owned\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485991\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"492210\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485320\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"488410\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"811111\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"484110\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485999\"}, {\"business\": \"ECC\", \"source\": \"sam\", \"q\": \"561720\"}, {\"business\": \"ECC\", \"source\": \"sam\", \"q\": \"561790\"}];\nreturn searches.map(s => ({ json: { ...s, profile: profiles[s.business] } }));"
    }
   },
   {
-   "id": "ca8bcdf7-83e6-4b67-b09e-05356baf85cd",
+   "id": "71292ae0-520d-4c1a-b5b9-f791eb24bd4d",
    "name": "Grant or contract?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -79,7 +79,7 @@
      "combinator": "and",
      "conditions": [
       {
-       "id": "9fd44c71-ad80-4137-b497-7a306e0d7739",
+       "id": "2ea4e8ff-afc9-44f6-8632-d6bf73c5db0e",
        "leftValue": "={{ $json.source }}",
        "rightValue": "grants",
        "operator": {
@@ -93,7 +93,7 @@
    }
   },
   {
-   "id": "ccf5d452-3ea6-4a50-8fa5-04e4b4c47232",
+   "id": "5dee672d-fc01-4fc2-8629-061dcac29413",
    "name": "Grants.gov search",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -106,13 +106,13 @@
     "url": "https://api.grants.gov/v1/api/search2",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ keyword: $json.q, oppStatuses: 'forecasted|posted', rows: 25 }) }}",
+    "jsonBody": "={{ JSON.stringify({ keyword: $json.q, oppStatuses: 'forecasted|posted', eligibilities: '23|99', rows: 25 }) }}",
     "options": {}
    },
    "onError": "continueRegularOutput"
   },
   {
-   "id": "344c747b-7cf3-4031-97a1-59ea057259c9",
+   "id": "2d73af1f-7995-46e8-83e3-49543fa25889",
    "name": "SAM.gov search",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -159,7 +159,7 @@
    "onError": "continueRegularOutput"
   },
   {
-   "id": "a4cba8cb-e327-4d1b-84fa-39dda0e03fed",
+   "id": "f260c0ce-5a2d-4ea1-b28b-59efb2ba6f4b",
    "name": "Normalize grants",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -173,7 +173,7 @@
    }
   },
   {
-   "id": "bbee5ec8-2c37-4290-bf5f-490f5684b2e9",
+   "id": "151f26f8-c65c-4550-9816-45baf53872c5",
    "name": "Normalize contracts",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -187,7 +187,7 @@
    }
   },
   {
-   "id": "21636498-fc51-4d1f-ab57-847c37cc7b04",
+   "id": "d24ea67e-97bf-4f71-a4f1-31e4cf5006af",
    "name": "All results",
    "type": "n8n-nodes-base.merge",
    "typeVersion": 3,
@@ -198,7 +198,7 @@
    "parameters": {}
   },
   {
-   "id": "d34647fe-512c-4073-9a48-1e0a2376fb0e",
+   "id": "c6e84c0d-f43b-44da-adb2-9579299659a3",
    "name": "New only",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -207,11 +207,11 @@
     180
    ],
    "parameters": {
-    "jsCode": "// Remembers keys between nightly runs (static data persists for the activated workflow).\nconst mem = $getWorkflowStaticData('global'); mem.seen = mem.seen || {};\nconst out = []; const now = Date.now();\nfor (const it of $input.all()) for (const r of (it.json.rows || [])) {\n  if (!r.key || mem.seen[r.key]) continue; mem.seen[r.key] = now; out.push({ json: r });\n}\nfor (const k of Object.keys(mem.seen)) if (now - mem.seen[k] > 120 * 864e5) delete mem.seen[k];\nreturn out.slice(0, 40);"
+    "jsCode": "// Remembers keys between nightly runs (static data persists for the activated workflow).\nconst mem = $getWorkflowStaticData('global'); mem.seen = mem.seen || {};\nconst out = []; const now = Date.now();\nfor (const it of $input.all()) for (const r of (it.json.rows || [])) {\n  if (!r.key || mem.seen[r.key]) continue; mem.seen[r.key] = now; out.push({ json: r });\n}\nfor (const k of Object.keys(mem.seen)) if (now - mem.seen[k] > 120 * 864e5) delete mem.seen[k];\n// fair share: up to 20 per business per night\nconst per = {}; return out.filter(o => (per[o.json.business] = (per[o.json.business] || 0) + 1) <= 20);"
    }
   },
   {
-   "id": "f097ed57-09af-43e9-a4a8-0b034080da11",
+   "id": "74ae3dcd-84b4-436a-b0ec-88da467fa106",
    "name": "Score fit",
    "type": "@n8n/n8n-nodes-langchain.informationExtractor",
    "typeVersion": 1.2,
@@ -247,7 +247,7 @@
    }
   },
   {
-   "id": "5dfdb555-5974-4d19-9631-d950499b1cae",
+   "id": "307035e0-e077-40b2-9fe6-53ca3affa6c7",
    "name": "AI model (FreeLLMAPI)",
    "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
    "typeVersion": 1.2,
@@ -272,7 +272,7 @@
    }
   },
   {
-   "id": "41700e5b-dc03-4c62-af87-c3adf181cd07",
+   "id": "97baf302-f2b0-4243-b250-dd2b6ea0d5bb",
    "name": "Keep good fits",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -285,7 +285,7 @@
    }
   },
   {
-   "id": "36d793b5-1dd2-46b6-a481-bfde4b57ebb6",
+   "id": "4890b888-af57-4c82-8da1-9267fd4467f9",
    "name": "Email digest + wait for picks",
    "type": "n8n-nodes-base.emailSend",
    "typeVersion": 2.1,
@@ -330,7 +330,7 @@
    }
   },
   {
-   "id": "7286b3f5-51c5-4269-b50c-4ec430adf5c0",
+   "id": "08e22586-3d38-4a1e-a8bc-9584c8f5fbeb",
    "name": "Picked items",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -343,7 +343,7 @@
    }
   },
   {
-   "id": "5d988db6-4898-44c2-9f57-282294704f74",
+   "id": "cac3de44-d2c6-4c4c-91eb-e916eec23c88",
    "name": "Draft pursuit package",
    "type": "@n8n/n8n-nodes-langchain.chainLlm",
    "typeVersion": 1.5,
@@ -357,7 +357,7 @@
    }
   },
   {
-   "id": "0d94b9f2-493d-4628-9657-fcfa3e8ac69f",
+   "id": "9a144284-2352-4aa3-9add-ab51c44508f6",
    "name": "AI model for drafts",
    "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
    "typeVersion": 1.2,
@@ -382,7 +382,7 @@
    }
   },
   {
-   "id": "7faf2dda-cf12-41f2-acd4-1b4a9ef90e89",
+   "id": "f6a31ee5-caf9-4a40-87d7-62da201a1eec",
    "name": "Email draft for review",
    "type": "n8n-nodes-base.emailSend",
    "typeVersion": 2.1,
