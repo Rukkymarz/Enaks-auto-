@@ -1,0 +1,610 @@
+{
+ "name": "GOV-01 Nightly grant & bid finder (review first)",
+ "nodes": [
+  {
+   "id": "89c73625-776b-485c-afb3-107051c45303",
+   "name": "README",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -400,
+    -260
+   ],
+   "parameters": {
+    "width": 520,
+    "height": 300,
+    "content": "## GOV-01 Nightly grant & bid finder (Enaks + Express)\n2:17 AM ET daily. Grants.gov (no key) + SAM.gov (credential **SAM.gov API key**; branch skips quietly without it).\nNew items only -> FreeLLMAPI fit score -> top 8 in ONE email to the owner.\nYou reply in the email form with the numbers to draft (e.g. `1,3`). Picked items get a draft pursuit package by email.\n**Nothing is ever submitted, applied for, or sent to a buyer or funder. You submit in the portal yourself.**"
+   }
+  },
+  {
+   "id": "61968f6a-184b-4693-9e4e-6e96a9dfca88",
+   "name": "Nightly 2:17am",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -400,
+    100
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "17 2 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bcc98139-4f32-477f-838c-b6f5a3d52719",
+   "name": "Run now",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -400,
+    280
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "e1a8a847-db83-409d-8931-103225d3e7f3",
+   "name": "Search list",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -160,
+    180
+   ],
+   "parameters": {
+    "jsCode": "const profiles = {\"ENAKS\": \"Enaks Auto and Transportation, a for-profit small business in North Metro Atlanta, Georgia (Gwinnett, Fulton, DeKalb). Services: non-emergency medical transportation, medical courier and local delivery (prescriptions, lab specimens, supplies), airport/corporate/group transportation, towing and roadside, mobile mechanics and fleet maintenance, local hauling. NAICS 485991, 492210, 485320, 488410, 811111, 484110, 485999. No certifications, contract awards or past performance on record yet. Grant interests: community and senior mobility, healthcare access, fleet uptime, local jobs.\", \"ECC\": \"Express Cleaning Consult, a for-profit small business based in Georgia that books vetted partner cleaners. Services: commercial janitorial, recurring facility, office and warehouse cleaning, post-construction cleanup, deep cleaning, disinfection, move-in/out and turnover cleaning. NAICS 561720 (primary). Priority markets: Georgia, Michigan, New York, Philadelphia, Chicago. No certifications, contract awards or past performance on record yet. Grant interests: workforce training, local hiring, job creation, small business growth.\"};\nconst searches = [{\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"non-emergency medical transportation\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"senior transportation\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"rural transportation small business\"}, {\"business\": \"ENAKS\", \"source\": \"grants\", \"q\": \"workforce development transportation\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"janitorial workforce training\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"small business workforce development\"}, {\"business\": \"ECC\", \"source\": \"grants\", \"q\": \"women-owned small business\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485991\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"492210\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485320\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"488410\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"811111\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"484110\"}, {\"business\": \"ENAKS\", \"source\": \"sam\", \"q\": \"485999\"}, {\"business\": \"ECC\", \"source\": \"sam\", \"q\": \"561720\"}, {\"business\": \"ECC\", \"source\": \"sam\", \"q\": \"561790\"}];\nreturn searches.map(s => ({ json: { ...s, profile: profiles[s.business] } }));"
+   }
+  },
+  {
+   "id": "ca8bcdf7-83e6-4b67-b09e-05356baf85cd",
+   "name": "Grant or contract?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    60,
+    180
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "9fd44c71-ad80-4137-b497-7a306e0d7739",
+       "leftValue": "={{ $json.source }}",
+       "rightValue": "grants",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ccf5d452-3ea6-4a50-8fa5-04e4b4c47232",
+   "name": "Grants.gov search",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    300,
+    60
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.grants.gov/v1/api/search2",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ keyword: $json.q, oppStatuses: 'forecasted|posted', rows: 25 }) }}",
+    "options": {}
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "344c747b-7cf3-4031-97a1-59ea057259c9",
+   "name": "SAM.gov search",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    300,
+    300
+   ],
+   "parameters": {
+    "url": "=https://api.sam.gov/opportunities/v2/search",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "ncode",
+       "value": "={{ $json.q }}"
+      },
+      {
+       "name": "postedFrom",
+       "value": "={{ $now.minus({days: 2}).toFormat('MM/dd/yyyy') }}"
+      },
+      {
+       "name": "postedTo",
+       "value": "={{ $now.toFormat('MM/dd/yyyy') }}"
+      },
+      {
+       "name": "ptype",
+       "value": "o,k,p,r"
+      },
+      {
+       "name": "limit",
+       "value": "50"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "httpQueryAuth": {
+     "name": "SAM.gov API key"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "a4cba8cb-e327-4d1b-84fa-39dda0e03fed",
+   "name": "Normalize grants",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    520,
+    60
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const s = $('Grant or contract?').item.json;\nconst hits = (($json.data || $json).oppHits) || [];\nreturn { json: { rows: hits.map(h => ({ key: 'G-' + h.id, kind: 'Grant', business: s.business, profile: s.profile, title: h.title,\n  ref: h.number, buyer: h.agencyName || h.agency || h.agencyCode, deadline: h.closeDate || 'see listing', place: 'see listing',\n  setaside: '', url: 'https://www.grants.gov/search-results-detail/' + h.id })) } };"
+   }
+  },
+  {
+   "id": "bbee5ec8-2c37-4290-bf5f-490f5684b2e9",
+   "name": "Normalize contracts",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    520,
+    300
+   ],
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const s = $('Grant or contract?').item.json;\nconst ops = ($json.opportunitiesData || []).filter(o => o.active !== 'No');\nreturn { json: { rows: ops.map(o => ({ key: 'C-' + o.noticeId, kind: 'Contract', business: s.business, profile: s.profile, title: o.title,\n  ref: o.solicitationNumber || o.noticeId, buyer: o.fullParentPathName || o.department, deadline: o.responseDeadLine || 'see listing',\n  place: ((o.placeOfPerformance || {}).state || {}).code || 'see listing', setaside: o.typeOfSetAsideDescription || '', url: o.uiLink })) } };"
+   }
+  },
+  {
+   "id": "21636498-fc51-4d1f-ab57-847c37cc7b04",
+   "name": "All results",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    740,
+    180
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "d34647fe-512c-4073-9a48-1e0a2376fb0e",
+   "name": "New only",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    960,
+    180
+   ],
+   "parameters": {
+    "jsCode": "// Remembers keys between nightly runs (static data persists for the activated workflow).\nconst mem = $getWorkflowStaticData('global'); mem.seen = mem.seen || {};\nconst out = []; const now = Date.now();\nfor (const it of $input.all()) for (const r of (it.json.rows || [])) {\n  if (!r.key || mem.seen[r.key]) continue; mem.seen[r.key] = now; out.push({ json: r });\n}\nfor (const k of Object.keys(mem.seen)) if (now - mem.seen[k] > 120 * 864e5) delete mem.seen[k];\nreturn out.slice(0, 40);"
+   }
+  },
+  {
+   "id": "f097ed57-09af-43e9-a4a8-0b034080da11",
+   "name": "Score fit",
+   "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+   "typeVersion": 1.2,
+   "position": [
+    1180,
+    180
+   ],
+   "parameters": {
+    "text": "={{ 'Business: ' + $json.profile + '\\n\\nOpportunity (' + $json.kind + '): ' + $json.title + '\\nBuyer/funder: ' + $json.buyer + '\\nRef: ' + $json.ref + '\\nDeadline: ' + $json.deadline + '\\nPlace: ' + $json.place + '\\nSet-aside: ' + $json.setaside }}",
+    "attributes": {
+     "attributes": [
+      {
+       "name": "score",
+       "type": "number",
+       "description": "Fit 0-100: service match, a for-profit small business is eligible, location workable, deadline realistic. 0 if the business is clearly ineligible (e.g. grant only for states, tribes, nonprofits or universities).",
+       "required": true
+      },
+      {
+       "name": "why",
+       "description": "One sentence: why it fits or not",
+       "required": true
+      },
+      {
+       "name": "gap",
+       "description": "The biggest eligibility or evidence gap, one short phrase",
+       "required": true
+      }
+     ]
+    },
+    "options": {
+     "systemPromptTemplate": "You screen government contracts and grants for a small business. Be strict about eligibility. Never assume certifications, past performance or registrations the profile does not state."
+    }
+   }
+  },
+  {
+   "id": "5dfdb555-5974-4d19-9631-d950499b1cae",
+   "name": "AI model (FreeLLMAPI)",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.2,
+   "position": [
+    1180,
+    400
+   ],
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "id",
+     "value": "auto"
+    },
+    "options": {
+     "temperature": 0.1
+    }
+   },
+   "credentials": {
+    "openAiApi": {
+     "name": "OpenAI account"
+    }
+   }
+  },
+  {
+   "id": "41700e5b-dc03-4c62-af87-c3adf181cd07",
+   "name": "Keep good fits",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1400,
+    180
+   ],
+   "parameters": {
+    "jsCode": "const rows = $input.all().map((it, i) => ({ ...$('New only').all()[i].json, ...(it.json.output || it.json) }))\n  .filter(r => Number(r.score) >= 60).sort((a, b) => b.score - a.score).slice(0, 8)\n  .map((r, i) => ({ ...r, n: i + 1 }));\nreturn rows.length ? [{ json: { rows } }] : [];"
+   }
+  },
+  {
+   "id": "36d793b5-1dd2-46b6-a481-bfde4b57ebb6",
+   "name": "Email digest + wait for picks",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1620,
+    180
+   ],
+   "parameters": {
+    "operation": "sendAndWait",
+    "fromEmail": "Grant & Bid Finder <alerts@expresscleaningconsult.com>",
+    "toEmail": "expressconsulting92@gmail.com",
+    "subject": "={{ $json.rows.length + ' new grant/contract fits (' + $now.toFormat('MMM d') + ') \u2014 pick what to draft' }}",
+    "message": "={{ '<h2>' + $json.rows.length + ' new grant/contract fits</h2><p>Nothing has been applied for or submitted. Pick the numbers you want drafted in the form below.</p><ol>' + $json.rows.map(r => '<li><b>[' + r.business + ' &middot; ' + r.kind + '] ' + r.title + '</b><br>' + r.buyer + ' &middot; ref ' + r.ref + ' &middot; due ' + r.deadline + ' &middot; ' + r.place + (r.setaside ? ' &middot; ' + r.setaside : '') + '<br>Fit ' + r.score + ': ' + r.why + '<br>Gap: ' + r.gap + '<br><a href=\"' + r.url + '\">Open listing</a></li>').join('') + '</ol>' }}",
+    "responseType": "customForm",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Numbers to draft (e.g. 1,3) or none",
+       "fieldType": "text",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Notes for the drafts",
+       "fieldType": "textarea"
+      }
+     ]
+    },
+    "options": {
+     "limitWaitTime": {
+      "values": {
+       "limitType": "afterTimeInterval",
+       "resumeAmount": 3,
+       "resumeUnit": "days"
+      }
+     }
+    }
+   },
+   "credentials": {
+    "smtp": {
+     "name": "Social email (SMTP)"
+    }
+   }
+  },
+  {
+   "id": "7286b3f5-51c5-4269-b50c-4ec430adf5c0",
+   "name": "Picked items",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1840,
+    180
+   ],
+   "parameters": {
+    "jsCode": "const d = $json.data || {};\nconst raw = String(d['Numbers to draft (e.g. 1,3) or none'] || '');\nconst picks = (raw.match(/\\d+/g) || []).map(Number);\nconst rows = $('Keep good fits').first().json.rows;\nreturn rows.filter(r => picks.includes(r.n)).map(r => ({ json: { ...r, notes: d['Notes for the drafts'] || '' } }));"
+   }
+  },
+  {
+   "id": "5d988db6-4898-44c2-9f57-282294704f74",
+   "name": "Draft pursuit package",
+   "type": "@n8n/n8n-nodes-langchain.chainLlm",
+   "typeVersion": 1.5,
+   "position": [
+    2060,
+    180
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ 'Prepare a DRAFT pursuit package for the owner to review. It will not be submitted by you.\\n\\nBusiness: ' + $json.profile + '\\n\\n' + $json.kind + ': ' + $json.title + '\\nBuyer/funder: ' + $json.buyer + '\\nRef: ' + $json.ref + '\\nDeadline: ' + $json.deadline + '\\nListing: ' + $json.url + '\\nKnown gap: ' + $json.gap + '\\nOwner notes: ' + $json.notes + '\\n\\nWrite in plain text with these headings: 1) Go / no-go and why, 2) Eligibility and registration checklist (SAM/UEI, certifications, insurance, licenses), 3) What the solicitation or program likely requires (say to verify in the listing), 4) Draft narrative or capability response (200-300 words, only facts from the business profile; put [CONFIRM] where a fact is needed), 5) Questions for the owner, 6) Next steps with dates before the deadline.' }}"
+   }
+  },
+  {
+   "id": "0d94b9f2-493d-4628-9657-fcfa3e8ac69f",
+   "name": "AI model for drafts",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.2,
+   "position": [
+    2060,
+    400
+   ],
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "mode": "id",
+     "value": "auto"
+    },
+    "options": {
+     "temperature": 0.3
+    }
+   },
+   "credentials": {
+    "openAiApi": {
+     "name": "OpenAI account"
+    }
+   }
+  },
+  {
+   "id": "7faf2dda-cf12-41f2-acd4-1b4a9ef90e89",
+   "name": "Email draft for review",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    2280,
+    180
+   ],
+   "parameters": {
+    "fromEmail": "Grant & Bid Finder <alerts@expresscleaningconsult.com>",
+    "toEmail": "expressconsulting92@gmail.com",
+    "subject": "={{ 'DRAFT for review \u2014 ' + $('Picked items').item.json.business + ': ' + $('Picked items').item.json.title.slice(0, 70) }}",
+    "emailFormat": "text",
+    "text": "={{ 'NOT SUBMITTED. Review, edit, then submit yourself in the portal.\\nListing: ' + $('Picked items').item.json.url + '\\nDeadline: ' + $('Picked items').item.json.deadline + '\\n\\n' + $json.text }}",
+    "options": {}
+   },
+   "credentials": {
+    "smtp": {
+     "name": "Social email (SMTP)"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Nightly 2:17am": {
+   "main": [
+    [
+     {
+      "node": "Search list",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run now": {
+   "main": [
+    [
+     {
+      "node": "Search list",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Search list": {
+   "main": [
+    [
+     {
+      "node": "Grant or contract?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Grant or contract?": {
+   "main": [
+    [
+     {
+      "node": "Grants.gov search",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "SAM.gov search",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Grants.gov search": {
+   "main": [
+    [
+     {
+      "node": "Normalize grants",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "SAM.gov search": {
+   "main": [
+    [
+     {
+      "node": "Normalize contracts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normalize grants": {
+   "main": [
+    [
+     {
+      "node": "All results",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normalize contracts": {
+   "main": [
+    [
+     {
+      "node": "All results",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "All results": {
+   "main": [
+    [
+     {
+      "node": "New only",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "New only": {
+   "main": [
+    [
+     {
+      "node": "Score fit",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI model (FreeLLMAPI)": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Score fit",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Score fit": {
+   "main": [
+    [
+     {
+      "node": "Keep good fits",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Keep good fits": {
+   "main": [
+    [
+     {
+      "node": "Email digest + wait for picks",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email digest + wait for picks": {
+   "main": [
+    [
+     {
+      "node": "Picked items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Picked items": {
+   "main": [
+    [
+     {
+      "node": "Draft pursuit package",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI model for drafts": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Draft pursuit package",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Draft pursuit package": {
+   "main": [
+    [
+     {
+      "node": "Email draft for review",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/New_York",
+  "saveManualExecutions": true
+ }
+}
